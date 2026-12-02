@@ -43,7 +43,8 @@
     "noPoster": "Affiche non disponible",
     "limited": "Sortie limitée",
     "limitedShort": "Limitée",
-    "noReleases": "Aucune sortie"
+    "noReleases": "Aucune sortie",
+    "tagline": "Cineagenda rassemble les films qui sortent au cinéma {country, select, GB {au Royaume-Uni} US {aux États-Unis} other {en {name}}}, semaine après semaine, chacun avec sa date de sortie en salles."
   },
   "Film": {
     "director": "Réalisation",

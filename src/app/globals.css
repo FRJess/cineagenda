@@ -195,6 +195,8 @@ a {
   gap: var(--space-2);
 }
 
+/* Full-width rows under the links: the home's sentence, then the small print. */
+[data-part="footer-tagline"],
 [data-part="footer-small"] {
   flex: 1 0 100%;
 }

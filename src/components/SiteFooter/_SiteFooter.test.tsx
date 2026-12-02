@@ -5,8 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@/test/intl";
 import { SiteFooter } from "./_SiteFooter";
 
+const segment = vi.hoisted(() => ({ current: null as string | null }));
+
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
+  useSelectedLayoutSegment: () => segment.current,
 }));
 
 vi.mock("@/i18n/navigation", () => ({
@@ -32,6 +35,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 beforeEach(() => {
+  segment.current = null;
   window.matchMedia = vi.fn().mockReturnValue({ matches: false }) as unknown as typeof matchMedia;
 });
 
@@ -95,5 +99,26 @@ describe("SiteFooter", () => {
     expect(within(footer).queryByRole("img", { name: "TMDB" })).not.toBeInTheDocument();
     expect(within(footer).getByRole("switch", { name: "Dark theme" })).toBeInTheDocument();
     expect(within(footer).getByRole("navigation", { name: "Language" })).toBeInTheDocument();
+  });
+
+  it("puts the page's tagline between the links and the small print", () => {
+    renderWithIntl(<SiteFooter tagline={<p data-part="footer-tagline">About films.</p>} />, "en");
+    const footer = screen.getByRole("contentinfo");
+
+    expect([...footer.children].map((child) => child.getAttribute("data-part"))).toEqual([
+      "footer-links",
+      "footer-controls",
+      "footer-tagline",
+      "footer-small",
+    ]);
+    expect(within(footer).getByText("About films.")).toBeInTheDocument();
+  });
+
+  // Next keeps a slot's last page on client-side navigation, so the footer checks the page itself.
+  it("drops the tagline away from the home", () => {
+    segment.current = "privacy";
+    renderWithIntl(<SiteFooter tagline={<p data-part="footer-tagline">About films.</p>} />, "en");
+
+    expect(screen.queryByText("About films.")).not.toBeInTheDocument();
   });
 });
