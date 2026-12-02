@@ -60,7 +60,7 @@ Open <http://localhost:3000>. It redirects to the browser's language.
 | `pnpm build` | Production build (prerenders the static shells, no TMDB calls) |
 | `pnpm start` | Serve the production build |
 | `pnpm test` | Unit and component tests (Vitest, Testing Library) |
-| `pnpm test:e2e` | Playwright tests with axe-core accessibility checks; starts the dev server itself and needs the TMDB token |
+| `pnpm test:e2e` | Playwright tests with axe-core accessibility checks; builds the app and serves it on port 3100 itself (about a minute before the tests start), and needs the TMDB token |
 | `pnpm lint` | ESLint (`next/core-web-vitals`, `next/typescript`, Prettier compatibility) |
 | `pnpm format` | Prettier check (`pnpm exec prettier --write .` to fix) |
 | `pnpm typecheck` | Next route types plus `tsc --noEmit` |
