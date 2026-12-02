@@ -8,6 +8,8 @@ export default function NotFound() {
 
   return (
     <>
+      {/* A 404 keeps the layout's metadata, so the page names itself; React hoists it to <head>. */}
+      <title>{t("documentTitle")}</title>
       <SiteHeader />
       <ServicePage
         code="404"
