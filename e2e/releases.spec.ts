@@ -49,6 +49,31 @@ test("the home describes the site as structured data", async ({ page }) => {
   });
 });
 
+test("the home footer has a sentence about the language and the country", async ({ page }) => {
+  for (const [address, text] of [
+    ["/it?country=it", "film in uscita al cinema in Italia"],
+    ["/it?country=fr", "film in uscita al cinema in Francia"],
+    ["/fr?country=fr", "sortent au cinéma en France"],
+    ["/en?country=us", "coming to cinemas in the United States"],
+  ] as const) {
+    await page.goto(address);
+    await expect(page.locator("footer [data-part='footer-tagline']")).toContainText(text);
+  }
+});
+
+test("the footer sentence stays on the home, also after following a footer link", async ({ page }) => {
+  const tagline = page.locator("[data-part='footer-tagline']");
+
+  await page.goto("/en/privacy");
+  await expect(tagline).toHaveCount(0);
+
+  await page.goto("/en?country=us");
+  await expect(tagline).toHaveCount(1);
+  await page.getByRole("contentinfo").getByRole("link", { name: "Privacy" }).click();
+  await expect(page).toHaveURL(/\/en\/privacy$/);
+  await expect(tagline).toHaveCount(0);
+});
+
 test("html lang follows the locale", async ({ page }) => {
   await page.goto("/it");
   await expect(page.locator("html")).toHaveAttribute("lang", "it");

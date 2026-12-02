@@ -28,10 +28,14 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
 }
 
 /**
- * Root layout per locale: the page and the site footer.
+ * Root layout per locale: the page and the site footer, which shows the `@tagline` slot.
  * Each page renders its own SiteHeader, so the home page can place the week tabs in it.
  */
-export default async function LocaleLayout({ children, params }: LayoutProps<"/[locale]">) {
+export default async function LocaleLayout({
+  children,
+  tagline,
+  params,
+}: LayoutProps<"/[locale]">) {
   const { locale } = await params;
 
   if (!hasLocale(routing.locales, locale)) {
@@ -65,7 +69,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
       <body>
         <NextIntlClientProvider>
           {children}
-          <SiteFooter />
+          <SiteFooter tagline={tagline} />
         </NextIntlClientProvider>
         {/* Vercel Web Analytics: cookie-free, aggregate page views. */}
         <Analytics />

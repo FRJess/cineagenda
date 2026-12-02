@@ -20,12 +20,14 @@ import {
 import { todayInRome } from "@/lib/releases/window";
 import { pageMetadata } from "@/lib/seo";
 import { getMovieDetails } from "@/lib/tmdb/cached";
+import { parseFilmId } from "@/lib/tmdb/film-id";
 import type { MovieDetails } from "@/lib/tmdb/movie-details";
 import type { UiLocale } from "@/lib/tmdb/to-movie";
 
 /**
- * Film pages block on their id: the title (metadata) and the 404 status both need the film,
- * so there is no useful static shell. Data is still cached per id by `getMovieDetails`.
+ * Film pages wait for their id, so they cannot navigate instantly; this only turns off that
+ * validation. The prerendered shell still goes first with a 200, so a missing film cannot answer
+ * 404 from here: the proxy answers a malformed id with the site 404 before rendering starts.
  */
 export const instant = false;
 
@@ -34,14 +36,12 @@ const BACKDROP_BASE = "https://image.tmdb.org/t/p/w1280";
 type Params = PageProps<"/[locale]/film/[id]">["params"];
 type SearchParams = PageProps<"/[locale]/film/[id]">["searchParams"];
 
-const parseId = (value: string): number | null => (/^\d{1,9}$/.test(value) ? Number(value) : null);
-
 const first = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
 
 async function loadFilm(params: Params, searchParams: SearchParams) {
   const { locale, id } = await params;
-  const movieId = parseId(id);
+  const movieId = parseFilmId(id);
 
   if (!hasLocale(routing.locales, locale) || movieId === null) {
     return null;
@@ -96,8 +96,8 @@ async function Film({ film, country }: { readonly film: MovieDetails; readonly c
 }
 
 /**
- * Film detail page. The film is loaded before any Suspense boundary: once streaming starts the
- * status is committed to 200, so `notFound()` must run first to answer a real 404.
+ * Film detail page. An id TMDB does not know streams the film 404 page with a 200 and `noindex`:
+ * the shell has gone by the time the film is loaded.
  */
 export default async function FilmPage({ params, searchParams }: PageProps<"/[locale]/film/[id]">) {
   const loaded = await loadFilm(params, searchParams);

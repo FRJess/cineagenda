@@ -43,7 +43,8 @@
     "noPoster": "No poster available",
     "limited": "Limited release",
     "limitedShort": "Limited",
-    "noReleases": "No releases"
+    "noReleases": "No releases",
+    "tagline": "Cineagenda lists the films coming to cinemas {country, select, GB {in the United Kingdom} US {in the United States} other {in {name}}}, week by week, each with its release date there."
   },
   "Film": {
     "director": "Director",

@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
@@ -11,17 +9,13 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { WeekSection } from "@/components/WeekSection";
 import { WeekTabs } from "@/components/WeekTabs";
 import { routing } from "@/i18n/routing";
-import { countryQuery, defaultCountry, parseCountry, visitorCountry } from "@/lib/country";
-import { parsePeriod, periodHref } from "@/lib/releases/period";
-import { defaultRange, mondayOf, sundayOf, todayInRome, weeksBetween } from "@/lib/releases/window";
+import { countryQuery } from "@/lib/country";
+import { loadRange, type SearchParams } from "@/lib/releases/load-range";
+import { periodHref } from "@/lib/releases/period";
+import { sundayOf, weeksBetween } from "@/lib/releases/window";
 import { HOME_LANGUAGES, jsonLd, ogImage, pageMetadata, websiteJsonLd } from "@/lib/seo";
 import { getWeekReleases } from "@/lib/tmdb/cached";
 import type { UiLocale } from "@/lib/tmdb/to-movie";
-
-type SearchParams = PageProps<"/[locale]">["searchParams"];
-
-const first = (value: string | string[] | undefined): string | undefined =>
-  Array.isArray(value) ? value[0] : value;
 
 export async function generateMetadata({
   params,
@@ -48,27 +42,6 @@ export async function generateMetadata({
     index: !picked,
     languages: picked ? undefined : HOME_LANGUAGES,
   });
-}
-
-// Request-time: reads searchParams and the clock. The header and the weeks both need them.
-// The proxy turns the period of the address (`/it/2026-11-09`) into `week` and `weeks`.
-async function loadRange(locale: UiLocale, searchParams: SearchParams) {
-  const params = await searchParams;
-  const geo = visitorCountry(await headers());
-
-  // The clock is request data: without this Next flags `new Date()` as unstable at prerender.
-  await connection();
-  const today = todayInRome(new Date());
-  const week = first(params.week);
-  const picked = week ? parsePeriod(week, first(params.weeks) ?? null, today) : null;
-
-  return {
-    today,
-    todayMonday: mondayOf(today),
-    range: picked ?? defaultRange(today),
-    picked: picked !== null,
-    country: parseCountry(first(params.country)) ?? defaultCountry(locale, geo),
-  };
 }
 
 type SectionProps = { readonly locale: UiLocale; readonly searchParams: SearchParams };

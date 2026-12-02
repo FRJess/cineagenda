@@ -23,14 +23,31 @@ test("the English 404 uses English copy", async ({ page }) => {
   );
 });
 
-test("an unknown film answers 404 with the film service page", async ({ page }) => {
-  const response = await page.goto("/it/film/0");
+// The proxy answers these before rendering, so the status is a real 404.
+for (const address of ["/it/film/0", "/it/film/abc"]) {
+  test(`a film address that is not an id answers 404: ${address}`, async ({ page }) => {
+    const response = await page.goto(address);
 
-  expect(response?.status()).toBe(404);
+    expect(response?.status()).toBe(404);
+    await expect(page).toHaveTitle("Pagina non trovata · Cineagenda");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Questa pagina non è in cartellone.",
+    );
+  });
+}
+
+// Only TMDB knows whether a well-formed id exists, and the proxy must not fetch: the page finds
+// out after the shell has gone with a 200, so it streams the film 404 and keeps it out of search.
+test("a well-formed id TMDB does not know shows the film service page, not indexed", async ({
+  page,
+}) => {
+  await page.goto("/it/film/999999999");
+
   await expect(page).toHaveTitle("Film non trovato · Cineagenda");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Questo film non è in cartellone.",
   );
+  await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", /noindex/);
   await expect(page.getByRole("link", { name: "Vai alle uscite" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Cerca su TMDB/ })).toHaveAttribute(
     "href",

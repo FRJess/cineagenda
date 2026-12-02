@@ -10,6 +10,7 @@ import {
   visitorCountry,
 } from "./lib/country";
 import { parsePeriod, periodHref, type PeriodHref } from "./lib/releases/period";
+import { parseFilmId } from "./lib/tmdb/film-id";
 import {
   isRangeAllowed,
   parseRange,
@@ -22,7 +23,8 @@ const intl = createMiddleware(routing);
 const ONE_YEAR_S = 60 * 60 * 24 * 365;
 
 /**
- * Locale detection and `/` to `/it` redirect, the country memory and the period addresses.
+ * Locale detection and `/` to `/it` redirect, the country memory, the period addresses and the
+ * malformed film addresses (`/it/film/abc`), which answer 404.
  * Country: a URL without one goes to the country chosen last, and a chosen country is stored.
  * Period: `/it/2026-11-09` and `/it/2026-12` are served by the release list, which reads the
  * week from the query; the date form (`from`, `to`) and any other spelling of a period redirect
@@ -35,10 +37,11 @@ export default function proxy(request: NextRequest) {
   const list = hasLocale(routing.locales, locale) && deeper.length === 0;
   const period = list ? readPeriod(segment, searchParams) : undefined;
 
-  if (period === null) {
+  if (period === null || isMalformedFilm(locale, segment, deeper)) {
     const url = request.nextUrl.clone();
 
-    // No such page: the catch-all route under the locale renders the localized 404.
+    // No such page: the catch-all route under the locale renders the localized 404, with its
+    // status. A film page can only stream its own 404 with a 200 (see `film/[id]/page.tsx`).
     url.pathname = `/${locale}/404`;
     url.search = "";
 
@@ -87,7 +90,10 @@ export default function proxy(request: NextRequest) {
     ? rewrite(request, listUrl(request, locale, period.range), locale)
     : intl(request);
 
-  if (remember) {
+  // Only a page load is a choice: an opened link, or the country menu, whose links load the page.
+  // Every link carries its country and Next prefetches the ones on screen; it also strips its
+  // router headers before the proxy, so a prefetch and a click look alike here.
+  if (remember && request.headers.get("sec-fetch-dest") === "document") {
     response.cookies.set(COUNTRY_COOKIE, remember, {
       httpOnly: true,
       maxAge: ONE_YEAR_S,
@@ -153,6 +159,17 @@ function readPeriod(
   const range = parsePeriod(segment, params.get("weeks"), today);
 
   return range ? { range, fromPath: true } : undefined;
+}
+
+// `/it/film/abc`: the id cannot exist. Only the format is checked, since a proxy must not fetch;
+// an id TMDB does not know is left to the page, which streams the film 404 with a 200.
+function isMalformedFilm(locale: string, segment: string | undefined, deeper: string[]) {
+  return (
+    hasLocale(routing.locales, locale) &&
+    segment === "film" &&
+    deeper.length === 1 &&
+    parseFilmId(deeper[0]) === null
+  );
 }
 
 function isSameAddress(href: PeriodHref, segment: string | undefined, params: URLSearchParams) {

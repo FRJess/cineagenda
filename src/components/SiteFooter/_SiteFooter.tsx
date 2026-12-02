@@ -1,10 +1,12 @@
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 import { LocaleSwitch } from "@/components/LocaleSwitch";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Link } from "@/i18n/navigation";
+import { HomeOnly } from "./_HomeOnly";
 
-export function SiteFooter() {
+/** Site footer; `tagline` is the page's own sentence, above the small print (the home fills it). */
+export function SiteFooter({ tagline }: { readonly tagline?: ReactNode }) {
   const t = useTranslations("Footer");
 
   return (
@@ -23,6 +25,10 @@ export function SiteFooter() {
         <LocaleSwitch />
         <ThemeToggle />
       </div>
+      {/* The segment of a dynamic route is request data: the boundary keeps the shell static. */}
+      <Suspense fallback={null}>
+        <HomeOnly>{tagline}</HomeOnly>
+      </Suspense>
       <p data-part="footer-small">
         {t.rich("small", {
           tmdb: (chunks: ReactNode) => (
