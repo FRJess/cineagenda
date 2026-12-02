@@ -38,6 +38,17 @@ test("only the home page is indexed, with its address as canonical", async ({ pa
   await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", /noindex/);
 });
 
+test("the home describes the site as structured data", async ({ page }) => {
+  await page.goto("/it");
+  const json = await page.locator("script[type='application/ld+json']").textContent();
+
+  expect(JSON.parse(json ?? "{}")).toMatchObject({
+    "@type": "WebSite",
+    name: "Cineagenda",
+    inLanguage: "it",
+  });
+});
+
 test("html lang follows the locale", async ({ page }) => {
   await page.goto("/it");
   await expect(page.locator("html")).toHaveAttribute("lang", "it");

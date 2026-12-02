@@ -14,7 +14,7 @@ import { routing } from "@/i18n/routing";
 import { countryQuery, defaultCountry, parseCountry, visitorCountry } from "@/lib/country";
 import { parsePeriod, periodHref } from "@/lib/releases/period";
 import { defaultRange, mondayOf, sundayOf, todayInRome, weeksBetween } from "@/lib/releases/window";
-import { HOME_LANGUAGES, ogImage, pageMetadata } from "@/lib/seo";
+import { HOME_LANGUAGES, jsonLd, ogImage, pageMetadata, websiteJsonLd } from "@/lib/seo";
 import { getWeekReleases } from "@/lib/tmdb/cached";
 import type { UiLocale } from "@/lib/tmdb/to-movie";
 
@@ -117,9 +117,15 @@ export default async function ReleasesPage({ params, searchParams }: PageProps<"
   }
 
   setRequestLocale(locale);
+  const t = await getTranslations({ locale, namespace: "Metadata" });
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        // Escaped JSON from our own messages; JSON-LD can only be written as raw script text.
+        dangerouslySetInnerHTML={{ __html: jsonLd(websiteJsonLd(locale, t("description"))) }}
+      />
       <SiteHeader
         home
         country={

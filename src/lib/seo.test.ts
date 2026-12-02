@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HOME_LANGUAGES, ogImage, pageMetadata } from "./seo";
+import { HOME_LANGUAGES, jsonLd, ogImage, pageMetadata, SITE_URL, websiteJsonLd } from "./seo";
 
 describe("pageMetadata", () => {
   it("sets the canonical and the Open Graph address under the locale", () => {
@@ -86,5 +86,27 @@ describe("pageMetadata", () => {
       languages: { it: "/it", en: "/en", fr: "/fr", "x-default": "/" },
     });
     expect(pageMetadata(base).alternates).toEqual({ canonical: "/it" });
+  });
+});
+
+describe("websiteJsonLd", () => {
+  it("names the site and points to its root", () => {
+    expect(websiteJsonLd("fr", "Films.")).toEqual({
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "Cineagenda",
+      url: new URL("/", SITE_URL).href,
+      inLanguage: "fr",
+      description: "Films.",
+    });
+  });
+});
+
+describe("jsonLd", () => {
+  it("escapes a closing script tag", () => {
+    const json = jsonLd({ description: "</script><script>alert(1)</script>" });
+
+    expect(json).not.toContain("</script>");
+    expect(JSON.parse(json)).toEqual({ description: "</script><script>alert(1)</script>" });
   });
 });

@@ -73,3 +73,23 @@ export function pageMetadata({
     },
   };
 }
+
+/**
+ * Structured data of the home: tells search engines that the site is called Cineagenda, so a
+ * search for the name can lead to it. Inline JSON-LD is data, not a script, so the CSP lets it be.
+ */
+export function websiteJsonLd(locale: UiLocale, description: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "Cineagenda",
+    url: new URL("/", SITE_URL).href,
+    inLanguage: locale,
+    description,
+  };
+}
+
+/** JSON for a `<script type="application/ld+json">`, with `<` escaped so text cannot close it. */
+export function jsonLd(data: object): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
