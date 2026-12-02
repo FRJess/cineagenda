@@ -80,7 +80,7 @@ Not used. The app runs with `pnpm dev` locally and on Vercel in production.
 
 ## Deployment
 
-Vercel Hobby, linked to this GitHub repository, auto-deploys `main`. Set `TMDB_ACCESS_TOKEN` and `SITE_URL` (`https://cineagenda.app`) in the Vercel project environment before the first deploy. Vercel sends the visitor's country in `x-vercel-ip-country`, used for the default country of the English pages.
+Vercel Hobby, linked to this GitHub repository, auto-deploys `main`. Set `TMDB_ACCESS_TOKEN` and `SITE_URL` (`https://cineagenda.app`) in the Vercel project environment before the first deploy. Vercel sends the visitor's country in `x-vercel-ip-country`, used for the default country of the English pages. Web Analytics is on in the Vercel project; `@vercel/analytics` in the locale layout sends cookie-free, aggregate page views, described on the privacy page.
 
 ## Attribution
 
