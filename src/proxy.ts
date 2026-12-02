@@ -90,7 +90,10 @@ export default function proxy(request: NextRequest) {
     ? rewrite(request, listUrl(request, locale, period.range), locale)
     : intl(request);
 
-  if (remember) {
+  // Only a page load is a choice: an opened link, or the country menu, whose links load the page.
+  // Every link carries its country and Next prefetches the ones on screen; it also strips its
+  // router headers before the proxy, so a prefetch and a click look alike here.
+  if (remember && request.headers.get("sec-fetch-dest") === "document") {
     response.cookies.set(COUNTRY_COOKIE, remember, {
       httpOnly: true,
       maxAge: ONE_YEAR_S,

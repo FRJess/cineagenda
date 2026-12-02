@@ -4,6 +4,16 @@ import { renderWithIntl } from "@/test/intl";
 import { CountryPicker } from "./_CountryPicker";
 
 vi.mock("@/i18n/navigation", () => ({
+  getPathname: ({
+    href,
+    locale,
+  }: {
+    href: { pathname: string; query?: Record<string, string> };
+    locale: string;
+  }) =>
+    [`/${locale}${href.pathname === "/" ? "" : href.pathname}`, String(new URLSearchParams(href.query))]
+      .filter(Boolean)
+      .join("?"),
   Link: ({
     children,
     href,
@@ -55,7 +65,7 @@ describe("CountryPicker", () => {
 
     expect(screen.getByRole("link", { name: "Stati Uniti" })).toHaveAttribute(
       "href",
-      "/2026-11-09?country=us&weeks=2",
+      "/it/2026-11-09?country=us&weeks=2",
     );
     expect(screen.getByRole("link", { name: "Francia" })).toHaveAttribute("aria-current", "true");
     expect(screen.getByRole("link", { name: "Italia" })).not.toHaveAttribute("aria-current");
@@ -67,7 +77,7 @@ describe("CountryPicker", () => {
 
     expect(screen.getByRole("link", { name: "Francia" })).toHaveAttribute(
       "href",
-      "/film/62?country=fr",
+      "/it/film/62?country=fr",
     );
   });
 

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { DatePicker } from "@/components/DatePicker";
-import { Link } from "@/i18n/navigation";
+import { getPathname } from "@/i18n/navigation";
 import { COUNTRIES, type Country, countryQuery } from "@/lib/country";
 import "./_CountryPicker.css";
 
@@ -44,13 +44,18 @@ export function CountryPicker({
         <ul aria-labelledby="country-menu-title">
           {byName.map((code) => (
             <li key={code}>
-              <Link
-                href={{ pathname, query: { ...countryQuery(code), ...query } }}
+              {/* A plain link loads the page: the proxy remembers a country only on a page load,
+                  since a router navigation looks the same to it as a prefetch of these links. */}
+              <a
+                href={getPathname({
+                  href: { pathname, query: { ...countryQuery(code), ...query } },
+                  locale,
+                })}
                 aria-current={code === country ? "true" : undefined}
               >
                 <Flag country={code} />
                 {name(code)}
-              </Link>
+              </a>
             </li>
           ))}
         </ul>

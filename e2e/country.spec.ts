@@ -10,6 +10,20 @@ test("a country in the URL lists its releases and the week tabs keep it", async 
   ).toHaveAttribute("href", /^\/it\/\d{4}-\d{2}-\d{2}\?country=fr$/);
 });
 
+test("opening a page chooses no country, even after its links are prefetched", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/it");
+  // Prefetches run once the links are on screen; they carry `?country=it`.
+  await page.locator("article a").first().waitFor();
+  await page.waitForLoadState("networkidle");
+
+  expect(await context.cookies()).not.toContainEqual(
+    expect.objectContaining({ name: "cineagenda-country" }),
+  );
+});
+
 test("the last country chosen comes back on a URL without one", async ({ page }) => {
   await page.goto("/it?country=fr");
   await page.goto("/it");
