@@ -39,7 +39,7 @@ export function WeekSection({
   const isCurrent = group.weekStart === todayMonday;
   const isNext = group.weekStart === addDays(todayMonday, 7);
   const label = isCurrent ? t("thisWeek") : isNext ? t("nextWeek") : t("week");
-  const featured = pickFeatured(group.movies);
+  const featured = pickFeatured(group.movies, today);
   const others = featured ? group.movies.filter((movie) => movie.id !== featured.id) : group.movies;
 
   return (

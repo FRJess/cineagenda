@@ -75,6 +75,7 @@ export type TmdbMovieDetails = {
   readonly poster_path: string | null;
   readonly backdrop_path?: string | null;
   readonly popularity: number;
+  readonly vote_count?: number;
   readonly runtime?: number | null;
   readonly release_date?: string;
   readonly genres: readonly { readonly id: number }[];

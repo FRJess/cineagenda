@@ -9,6 +9,8 @@ export function movie(overrides: Partial<Movie> = {}): Movie {
     posterPath: "/poster.jpg",
     backdropPath: "/backdrop.jpg",
     popularity: 10,
+    voteCount: 100,
+    rerelease: false,
     genres: ["Documentario"],
     releaseDate: "2026-11-05",
     releaseType: "theatrical",
