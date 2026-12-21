@@ -32,6 +32,9 @@ const STAGE_SHOW_KEYWORDS: ReadonlySet<number> = new Set([
   284103, // theatre
 ]);
 
+// TV productions that TMDB lists with a theatrical entry.
+const TV_MOVIE_GENRE = 10770;
+
 // TMDB image paths are one file name, "/abc123.jpg"; anything else must not reach an image URL.
 const IMAGE_PATH = /^\/[\w.-]+$/;
 
@@ -48,12 +51,18 @@ const overviewOrder = (locale: UiLocale): readonly UiLocale[] => [locale, "en", 
 
 /**
  * Whether TMDB describes a feature film: not a short by running time or keyword, not a stage
- * show. An unknown running time passes.
+ * show, not a TV production. An unknown running time passes.
  */
 export function isFeatureFilm(details: TmdbMovieDetails): boolean {
   const runtime = runtimeOf(details);
+  // TV specials and web shows filed with a theatrical entry are bare pages: neither a genre nor
+  // a production country. One of the two is enough to keep a film; only an empty list counts,
+  // not a missing one.
+  const bare = details.genres.length === 0 && details.production_countries?.length === 0;
 
   return !(
+    bare ||
+    details.genres.some((genre) => genre.id === TV_MOVIE_GENRE) ||
     (runtime !== null && runtime < MIN_RUNTIME_MINUTES) ||
     details.keywords?.keywords.some(
       (keyword) => SHORT_FILM_KEYWORDS.has(keyword.id) || STAGE_SHOW_KEYWORDS.has(keyword.id),
