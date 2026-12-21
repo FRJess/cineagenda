@@ -182,6 +182,23 @@ describe("toMovie", () => {
     expect(tagged(268132, "based on short film")).not.toBeNull();
   });
 
+  it("drops TV productions: the TV Movie genre", () => {
+    const special = details({ genres: [{ id: 10770 }, { id: 35 }] }, [rd(3, "2026-11-12")]);
+
+    expect(toMovie(special, window, "it", genreNames)).toBeNull();
+  });
+
+  it("drops bare pages with neither a genre nor a production country, keeps one of the two", () => {
+    const page = (overrides: Parameters<typeof details>[0]) =>
+      toMovie(details(overrides, [rd(3, "2026-11-12")]), window, "it", genreNames);
+
+    expect(page({ genres: [], production_countries: [] })).toBeNull();
+    expect(page({ genres: [{ id: 99 }], production_countries: [] })).not.toBeNull();
+    expect(
+      page({ genres: [], production_countries: [{ iso_3166_1: "IT", name: "Italy" }] }),
+    ).not.toBeNull();
+  });
+
   it("drops stage shows TMDB lists as films, but keeps concert films and films about theater", () => {
     // Bancàl (IT) and Damien Gillard - Rude (FR): theatrical entries of 90 minutes.
     const tagged = (id: number, name: string) =>
