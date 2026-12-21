@@ -18,6 +18,8 @@ export type DateDifference = { readonly ours: ListedFilm; readonly reference: Re
 export type Comparison = {
   readonly missing: readonly ReferenceFilm[];
   readonly differentDate: readonly DateDifference[];
+  /** Paired on the same day: nothing to fix, but it says this site agrees with ours. */
+  readonly sameDate: readonly DateDifference[];
   readonly onlyOurs: readonly ListedFilm[];
 };
 
@@ -119,11 +121,12 @@ export function compareReleases(
     }
   }
 
+  const matches = [...pairs].map(([film, listed]) => ({ ours: listed, reference: film }));
+
   return {
     missing: reference.filter((film) => !pairs.has(film)),
-    differentDate: [...pairs]
-      .filter(([film, listed]) => film.date !== listed.date)
-      .map(([film, listed]) => ({ ours: listed, reference: film })),
+    differentDate: matches.filter((pair) => pair.reference.date !== pair.ours.date),
+    sameDate: matches.filter((pair) => pair.reference.date === pair.ours.date),
     onlyOurs: ours.filter((listed) => !paired.has(listed)),
   };
 }

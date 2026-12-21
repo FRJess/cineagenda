@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { anicaNextPage, parseAnica } from "./anica";
 import { comingSoonOriginalTitle, parseComingSoon } from "./comingsoon";
+import { offiOriginalTitle, parseOffi } from "./offi";
 import { parseSchedule } from "./the-numbers";
 import { agendaOriginalTitle, parseAgenda } from "./webedia";
 
@@ -70,6 +72,144 @@ const THE_NUMBERS = `
 </tr>
 </table>`;
 
+// Markup copied from the live pages on 2026-12-21, trimmed to the parts the parsers read.
+const ANICA = `
+<ul class="pagination-list"><li class="pagination-item"><span class="pagination-link pagination-current">1</span></li><li class="pagination-item"><a href="/prossimamente?pagina=2" class="pagination-link">2</a></li><li class="pagination-item"><a href="/prossimamente?pagina=3" class="pagination-link">3</a></li></ul>
+        <div class="film">
+            <div class="immagine">
+        <a href="/film/bentornati-al-sud" class="overlay-link">
+            <i class="icon-docs"></i> VAI ALLA SCHEDA
+        </a>
+            </div>
+            <div class="informazioni">
+                <div class="titolo">
+                    <a href="/film/bentornati-al-sud">
+                        <h3>Bentornati al sud</h3>
+                    </a>
+                </div>
+                <div class="testo">
+                    <ul>
+                        <li>
+                            Anno: <a href="/archivio?anno=2026">2026</a>
+                        </li>
+                        <li>
+                            Distributore: <a href="/biografie/medusa-film-s-p-a">Medusa Film S.p.A.</a>                        </li>
+                        <li>
+                            Data di uscita nelle
+                            sale:
+                            <span>25 dicembre 2026</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+                <div class="film">
+            <div class="informazioni">
+                <div class="titolo">
+                    <a href="/film/angry-birds-3-terremoto-in-famiglia">
+                        <h3>Angry Birds 3 - Terremoto in famiglia</h3>
+                    </a>
+                </div>
+                <div class="testo">
+                    <ul>
+                        <li>
+                            Data di uscita nelle
+                            sale:
+                            <span>1 gennaio </span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+                <div class="film">
+            <div class="informazioni">
+                <div class="titolo">
+                    <a href="/film/la-venere-elettrica">
+                        <h3>La venere elettrica</h3>
+                    </a>
+                </div>
+                <div class="testo">
+                    <ul>
+                        <li>
+                            Anno: <a href="/archivio?anno=2026">2026</a>
+                        </li>
+                        <li>
+                            Data di uscita nelle
+                            sale:
+                            <span>1 gennaio 2027</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>`;
+
+const offiCard = (
+  id: string,
+  slug: string,
+  title: string,
+  date: string,
+  tags: readonly string[],
+) => `
+<div id="minifiche_${id}" class="column  bg_gr " itemscope itemtype="http://schema.org/Movie">
+             <div class="event-title  mb-2 " itemprop="name">
+                 <h5 class="mb-0">
+                     <a class="text-body font-normal" href="https://www.offi.fr/cinema/evenement/${slug}-${id}.html"  >${title} </a>
+                 </h5>
+             </div>
+               <div class="tags-container">
+${tags.map((tag) => `                                <span class="has-border item-info">${tag}</span>`).join("\n")}
+</div>
+                    <span class=" d-block"><b>Réalisation :</b> John Rice </span>
+                    <span class=" d-block"><b>Date de sortie :</b> ${date} </span>
+</div>`;
+
+const OFFI = `
+<div class="text-divider has-margin-top-20 has-margin-bottom-20 text-uppercase"><span><b>Sorties de la semaine du 23 décembre 2026</b></span></div>
+<div class="mini-fiche-container populaire-layout">
+${offiCard("108884", "angry-birds-3-la-grande-envolee", "Angry Birds - La Grande Envolée", "23/12/2026", ["Animation", "1h38", "Avant-première"])}
+${offiCard("18481", "mysterious-skin", "Mysterious Skin", "23/12/2026", ["Drame", "1h45", "Réédition", "Avant-première"])}
+</div>
+<div class="text-divider has-margin-top-20 has-margin-bottom-20 text-uppercase"><span><b>Sorties de la semaine du 6 janvier 2027</b></span></div>
+<div class="mini-fiche-container populaire-layout">
+${offiCard("108901", "how-to-be-normal", "How To Be Normal", "06/01/2027", ["Comédie dramatique"])}
+</div>`;
+
+describe("parseAnica", () => {
+  it("reads each film with its release date, not its year, and skips a date with no year", () => {
+    expect(parseAnica(ANICA)).toEqual([
+      { title: "Bentornati al sud", date: "2026-12-25", url: "/film/bentornati-al-sud" },
+      { title: "La venere elettrica", date: "2027-01-01", url: "/film/la-venere-elettrica" },
+    ]);
+  });
+
+  it("finds the page after the current one, and none on the last page", () => {
+    const last = ANICA.replace(
+      /<ul class="pagination-list">.*<\/ul>/,
+      '<ul class="pagination-list"><li class="pagination-item"><a href="/prossimamente?pagina=2" class="pagination-link">2</a></li><li class="pagination-item"><span class="pagination-link pagination-current">3</span></li></ul>',
+    );
+
+    expect(anicaNextPage(ANICA)).toBe("/prossimamente?pagina=2");
+    expect(anicaNextPage(last)).toBeNull();
+  });
+});
+
+describe("parseOffi", () => {
+  it("reads the release date of each card, keeps previews and leaves out re-releases", () => {
+    expect(parseOffi(OFFI)).toEqual([
+      {
+        title: "Angry Birds - La Grande Envolée",
+        date: "2026-12-23",
+        url: "https://www.offi.fr/cinema/evenement/angry-birds-3-la-grande-envolee-108884.html",
+      },
+      {
+        title: "How To Be Normal",
+        date: "2027-01-06",
+        url: "https://www.offi.fr/cinema/evenement/how-to-be-normal-108901.html",
+      },
+    ]);
+  });
+});
+
 describe("parseComingSoon", () => {
   it("reads the cards and the week lists, and skips a card with no date", () => {
     expect(parseComingSoon(COMINGSOON)).toEqual([
@@ -111,6 +251,13 @@ describe("original titles", () => {
 
     expect(comingSoonOriginalTitle(html)).toBe("L'Affaire Marie-Claire");
     expect(comingSoonOriginalTitle("<b>Titolo:</b> <span>Fjord</span>")).toBeNull();
+  });
+
+  it("reads the Offi film page", () => {
+    const html = `<b>Genre :</b> <span itemprop="genre">Animation</span><br>                        <b>Titre original : </b>The Angry Birds Movie 3<br>                        <b>Nationalité : </b>Etats-Unis, Finlande<br>`;
+
+    expect(offiOriginalTitle(html)).toBe("The Angry Birds Movie 3");
+    expect(offiOriginalTitle("<b>Genre :</b> Drame<br>")).toBeNull();
   });
 
   it("reads the AlloCine and Filmstarts film pages", () => {

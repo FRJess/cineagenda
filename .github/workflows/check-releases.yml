@@ -1,6 +1,7 @@
 name: Check releases
 
-# Weekly comparison of the TMDB releases with one reference site per country.
+# Weekly comparison of the TMDB releases with the reference sites of each country
+# (two for Italy and France, one for Germany and the United States).
 # The report becomes an issue assigned to the owner, so it arrives by mail.
 
 on:

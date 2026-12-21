@@ -59,7 +59,7 @@ describe("compareReleases", () => {
       [{ title: "The Rivals of Amziah King", date: "2026-11-19" }],
     );
 
-    expect(result).toEqual({ missing: [], differentDate: [], onlyOurs: [] });
+    expect(result).toMatchObject({ missing: [], differentDate: [], onlyOurs: [] });
   });
 
   it("reports a different date for a film paired without its subtitle", () => {
@@ -89,7 +89,7 @@ describe("compareReleases", () => {
       ],
     );
 
-    expect(result).toEqual({ missing: [], differentDate: [], onlyOurs: [] });
+    expect(result).toMatchObject({ missing: [], differentDate: [], onlyOurs: [] });
   });
 
   it("pairs overlapping titles only when the day is the same", () => {
@@ -100,11 +100,13 @@ describe("compareReleases", () => {
     expect(compareReleases([film], [sameDay])).toEqual({
       missing: [],
       differentDate: [],
+      sameDate: [{ ours: film, reference: sameDay }],
       onlyOurs: [],
     });
     expect(compareReleases([film], [otherDay])).toEqual({
       missing: [otherDay],
       differentDate: [],
+      sameDate: [],
       onlyOurs: [film],
     });
   });
