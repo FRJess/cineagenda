@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import type { PeriodHref } from "@/lib/releases/period";
 import type { MovieDetails } from "@/lib/tmdb/movie-details";
 import { renderWithIntl } from "@/test/intl";
 import { FilmDetail } from "./_FilmDetail";
@@ -49,19 +50,34 @@ const film: MovieDetails = {
   countries: ["FR", "BE"],
   companies: ["Paprika Films", "Kobalann"],
   trailerKey: "Hg84mjAvwyQ",
+  releases: [{ date: "2026-11-12", type: "limited", note: "IMAX" }],
+};
+
+// Spider-Man in the US: out in July, back for a limited run in December.
+const rerun: Partial<MovieDetails> = {
+  releaseDate: "2026-07-31",
+  releaseType: "theatrical",
+  releaseNote: "",
+  year: 2026,
+  releases: [
+    { date: "2026-07-31", type: "theatrical", note: "" },
+    { date: "2026-12-04", type: "limited", note: "Re-release" },
+  ],
 };
 
 const TODAY = "2026-11-09";
 
 const renderFilm = (
   overrides: Partial<MovieDetails> = {},
-  extra: { today?: string; country?: "IT" | "FR" } = {},
+  extra: { today?: string; country?: "IT" | "FR"; date?: string; source?: PeriodHref } = {},
 ) =>
   renderWithIntl(
     <FilmDetail
       film={{ ...film, ...overrides }}
       today={extra.today ?? TODAY}
       country={extra.country ?? "IT"}
+      date={extra.date}
+      source={extra.source}
     />,
   );
 
@@ -151,28 +167,101 @@ describe("FilmDetail", () => {
     expect(container.querySelector("[data-part='film-director']")).toBeNull();
   });
 
-  it("links back to the week the film comes out in", () => {
+  it("shows the release of the card the visitor came from, with the first release below", () => {
+    const { container } = renderFilm(rerun, { date: "2026-12-04" });
+
+    expect(container.querySelector("[data-part='film-date']")).toHaveTextContent(
+      /^Al cinema da ven 4 dic$/,
+    );
+    expect(container.querySelector("[data-part='film-date'] time")).toHaveAttribute(
+      "datetime",
+      "2026-12-04",
+    );
+    expect(container.querySelector("[data-part='film-first-release']")).toHaveTextContent(
+      /^Prima uscita: ven 31 lug$/,
+    );
+    expect(container.querySelector("[data-part='film-first-release'] time")).toHaveAttribute(
+      "datetime",
+      "2026-07-31",
+    );
+    expect(container.querySelector("[data-part='limited-note']")).toHaveTextContent(
+      /^Uscita limitataRiedizione$/,
+    );
+  });
+
+  it("writes the year of a first release from another year", () => {
+    const { container } = renderFilm(
+      {
+        ...rerun,
+        releases: [
+          { date: "2026-07-31", type: "theatrical", note: "" },
+          { date: "2027-02-05", type: "limited", note: "" },
+        ],
+      },
+      { date: "2027-02-05" },
+    );
+
+    expect(container.querySelector("[data-part='film-first-release']")).toHaveTextContent(
+      /^Prima uscita: 31 lug 2026$/,
+    );
+  });
+
+  it("shows its own release, and no first release, without a date or with an unknown one", () => {
+    for (const date of [undefined, "2026-12-05", "<script>"]) {
+      const { container, unmount } = renderFilm(rerun, { date });
+
+      expect(container.querySelector("[data-part='film-date']")).toHaveTextContent(
+        /^Al cinema da ven 31 lug$/,
+      );
+      expect(container.querySelector("[data-part='film-first-release']")).toBeNull();
+      expect(container.querySelector("[data-part='limited-note']")).toBeNull();
+      unmount();
+    }
+  });
+
+  it("links back to the period the visitor came from", () => {
+    renderFilm(rerun, {
+      date: "2026-12-04",
+      source: { pathname: "/2026-11-23", query: { weeks: "3" } },
+    });
+
+    expect(screen.getByRole("link", { name: "Torna alle uscite" })).toHaveAttribute(
+      "href",
+      "/2026-11-23?country=it&weeks=3",
+    );
+  });
+
+  it("links back to the week of the release shown when no period came along", () => {
+    renderFilm(rerun, { date: "2026-12-04" });
+
+    expect(screen.getByRole("link", { name: "Torna alle uscite" })).toHaveAttribute(
+      "href",
+      "/2026-11-30?country=it",
+    );
+  });
+
+  it("links back to the home for a release of the current week", () => {
     renderFilm();
 
-    expect(screen.getByRole("link", { name: "Tutte le uscite" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Torna alle uscite" })).toHaveAttribute(
       "href",
-      "/2026-11-09?country=it",
+      "/?country=it",
     );
   });
 
   it("links back to the bare list for a release beyond the calendar", () => {
     renderFilm({ releaseDate: "2031-05-01" });
 
-    expect(screen.getByRole("link", { name: "Tutte le uscite" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Torna alle uscite" })).toHaveAttribute(
       "href",
       "/?country=it",
     );
   });
 
   it("keeps the country of the list on the back link", () => {
-    renderFilm({}, { country: "FR" });
+    renderFilm({}, { country: "FR", today: "2026-11-20" });
 
-    expect(screen.getByRole("link", { name: "Tutte le uscite" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Torna alle uscite" })).toHaveAttribute(
       "href",
       "/2026-11-09?country=fr",
     );
@@ -181,7 +270,7 @@ describe("FilmDetail", () => {
   it("puts the back link in a 'Torna alle uscite' nav, with a decorative icon", () => {
     renderFilm();
     const nav = screen.getByRole("navigation", { name: "Torna alle uscite" });
-    const link = screen.getByRole("link", { name: "Tutte le uscite" });
+    const link = screen.getByRole("link", { name: "Torna alle uscite" });
 
     expect(nav).toContainElement(link);
     expect(link.querySelector("[data-part='back-icon']")).toHaveAttribute("aria-hidden", "true");

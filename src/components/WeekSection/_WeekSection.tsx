@@ -5,6 +5,7 @@ import type { Country } from "@/lib/country";
 import { pickFeatured } from "@/lib/releases/featured";
 import type { WeekGroup } from "@/lib/releases/group-by-week";
 import { formatDateRange } from "@/lib/releases/date-range";
+import type { PeriodHref } from "@/lib/releases/period";
 import { addDays } from "@/lib/releases/window";
 import "./_WeekSection.css";
 
@@ -17,12 +18,15 @@ export function WeekSection({
   today,
   eager = false,
   country,
+  source,
 }: {
   readonly group: WeekGroup;
   readonly todayMonday: string;
   readonly today: string;
   readonly eager?: boolean;
   readonly country: Country;
+  /** Period on screen when the visitor picked one; the cards hand it to the film page. */
+  readonly source?: PeriodHref;
 }) {
   const t = useTranslations("Releases");
   const locale = useLocale();
@@ -54,12 +58,17 @@ export function WeekSection({
         <ol>
           {featured && (
             <li key={featured.id} data-featured="">
-              <FeaturedCard movie={featured} country={country} />
+              <FeaturedCard movie={featured} country={country} source={source} />
             </li>
           )}
           {others.map((movie, index) => (
             <li key={movie.id}>
-              <MovieCard movie={movie} eager={eager && index < EAGER_POSTERS} country={country} />
+              <MovieCard
+                movie={movie}
+                eager={eager && index < EAGER_POSTERS}
+                country={country}
+                source={source}
+              />
             </li>
           ))}
         </ol>

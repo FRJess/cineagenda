@@ -4,10 +4,10 @@ import { Fragment } from "react";
 import { Link } from "@/i18n/navigation";
 import { type Country, countryQuery } from "@/lib/country";
 import { parseReleaseNote } from "@/lib/releases/release-note";
-import { isoDateToUtc, WEEKDAY_DAY_MONTH } from "@/lib/releases/iso-date";
-import { periodHref } from "@/lib/releases/period";
+import { DAY_MONTH_SHORT_YEAR, isoDateToUtc, WEEKDAY_DAY_MONTH } from "@/lib/releases/iso-date";
+import { periodHref, type PeriodHref } from "@/lib/releases/period";
 import { weekOf } from "@/lib/releases/week-range";
-import { maxDate } from "@/lib/releases/window";
+import { maxDate, mondayOf } from "@/lib/releases/window";
 import type { CastMember, MovieDetails } from "@/lib/tmdb/movie-details";
 import { FilmSpoiler } from "./_FilmSpoiler";
 import { randomSpoilerLine } from "./spoiler-line";
@@ -15,6 +15,7 @@ import { FilmTrailer } from "./_FilmTrailer";
 import "./_FilmDetail.css";
 
 const IMAGE_BASE = "https://image.tmdb.org/t/p";
+const HOME: PeriodHref = { pathname: "/", query: {} };
 
 function initials(name: string): string {
   const parts = name.split(/\s+/).slice(0, 2);
@@ -63,17 +64,31 @@ export function FilmDetail({
   film,
   today,
   country,
+  date,
+  source,
 }: {
   readonly film: MovieDetails;
   readonly today: string;
   readonly country: Country;
+  /** Release date of the card the visitor came from; any other value is ignored. */
+  readonly date?: string;
+  /** Period the visitor came from, already validated; the back link returns to it. */
+  readonly source?: PeriodHref;
 }) {
   const t = useTranslations("Film");
   const tReleases = useTranslations("Releases");
   const format = useFormatter();
   const locale = useLocale();
+  // A film can have several releases (a limited re-release after the theatrical one): the page
+  // shows the one of the card, so both agree on the date.
+  const release = film.releases.find((entry) => entry.date === date) ?? {
+    date: film.releaseDate,
+    type: film.releaseType,
+    note: film.releaseNote,
+  };
+  const first = film.releases.find((entry) => entry.date < release.date);
   // The year only tells something for a re-release: a new film's year is the release year.
-  const showYear = film.year !== null && String(film.year) !== film.releaseDate.slice(0, 4);
+  const showYear = film.year !== null && String(film.year) !== release.date.slice(0, 4);
   const countries = film.countries
     .map((code) => displayName(code, "region", locale))
     .filter(Boolean)
@@ -85,7 +100,7 @@ export function FilmDetail({
     [t("production"), film.companies.join(", ")],
     [t("runtimeLabel"), film.runtime ? t("runtime", { minutes: film.runtime }) : ""],
   ].filter(([, value]) => value);
-  const parsed = parseReleaseNote(film.releaseNote);
+  const parsed = parseReleaseNote(release.note);
   const note = !parsed
     ? ""
     : parsed.kind === "anniversary"
@@ -95,11 +110,12 @@ export function FilmDetail({
         : parsed.kind === "restoration"
           ? t("noteRestoration")
           : t("noteImax");
-  // A release beyond the calendar has no week page to go back to.
+  // Without a period to return to: the week of the release. The current week is the home, and
+  // a release beyond the calendar has no week page.
+  const week = weekOf(release.date);
   const back =
-    film.releaseDate <= maxDate(today)
-      ? periodHref(weekOf(film.releaseDate))
-      : { pathname: "/", query: {} };
+    source ??
+    (release.date > maxDate(today) || week.from === mondayOf(today) ? HOME : periodHref(week));
   const backHref = { pathname: back.pathname, query: { ...countryQuery(country), ...back.query } };
 
   return (
@@ -125,10 +141,23 @@ export function FilmDetail({
         <div data-part="film-hero-text">
           <p data-part="film-date">
             {t.rich("releaseDate", {
-              date: format.dateTime(isoDateToUtc(film.releaseDate), WEEKDAY_DAY_MONTH),
-              time: (chunks) => <time dateTime={film.releaseDate}>{chunks}</time>,
+              date: format.dateTime(isoDateToUtc(release.date), WEEKDAY_DAY_MONTH),
+              time: (chunks) => <time dateTime={release.date}>{chunks}</time>,
             })}
           </p>
+          {first && (
+            <p data-part="film-first-release">
+              {t.rich("firstRelease", {
+                date: format.dateTime(
+                  isoDateToUtc(first.date),
+                  first.date.slice(0, 4) === release.date.slice(0, 4)
+                    ? WEEKDAY_DAY_MONTH
+                    : DAY_MONTH_SHORT_YEAR,
+                ),
+                time: (chunks) => <time dateTime={first.date}>{chunks}</time>,
+              })}
+            </p>
+          )}
           <h1 id="film-title">{film.title}</h1>
           {film.subtitle && <p data-part="film-subtitle">{film.subtitle}</p>}
           {film.directors.length > 0 && (
@@ -165,7 +194,7 @@ export function FilmDetail({
           />
         )}
         <div data-part="film-body">
-          {film.releaseType === "limited" && (
+          {release.type === "limited" && (
             <p data-part="limited-note">
               <span data-release="limited">{tReleases("limited")}</span>
               {note && <span>{note}</span>}

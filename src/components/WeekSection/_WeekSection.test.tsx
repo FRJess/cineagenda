@@ -44,7 +44,23 @@ describe("WeekSection", () => {
     );
 
     for (const link of screen.getAllByRole("link")) {
-      expect(link.getAttribute("href")).toMatch(/^\/film\/\d+\?country=it$/);
+      expect(link.getAttribute("href")).toMatch(/^\/film\/\d+\?country=it&date=2026-11-05$/);
+    }
+  });
+
+  it("hands the period on screen to every card link", () => {
+    renderWithIntl(
+      <WeekSection
+        country="IT"
+        today="2026-11-06"
+        group={group}
+        todayMonday="2026-11-02"
+        source={{ pathname: "/2026-11", query: {} }}
+      />,
+    );
+
+    for (const link of screen.getAllByRole("link")) {
+      expect(link.getAttribute("href")).toMatch(/&date=2026-11-05&period=2026-11$/);
     }
   });
 

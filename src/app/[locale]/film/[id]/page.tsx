@@ -17,6 +17,7 @@ import {
   parseCountry,
   visitorCountry,
 } from "@/lib/country";
+import { parsePeriod, periodHref } from "@/lib/releases/period";
 import { todayInRome } from "@/lib/releases/window";
 import { pageMetadata } from "@/lib/seo";
 import { getMovieDetails } from "@/lib/tmdb/cached";
@@ -47,12 +48,24 @@ async function loadFilm(params: Params, searchParams: SearchParams) {
     return null;
   }
 
+  const query = await searchParams;
   const country =
-    parseCountry(first((await searchParams).country)) ??
-    defaultCountry(locale, visitorCountry(await headers()));
+    parseCountry(first(query.country)) ?? defaultCountry(locale, visitorCountry(await headers()));
 
-  return { locale, country, film: await getMovieDetails(movieId, locale, country) };
+  return {
+    locale,
+    country,
+    film: await getMovieDetails(movieId, locale, country),
+    // Written by the card the visitor came from (`filmHref`); checked where they are used.
+    from: { date: first(query.date), period: first(query.period), weeks: first(query.weeks) },
+  };
 }
+
+type Origin = {
+  readonly date: string | undefined;
+  readonly period: string | undefined;
+  readonly weeks: string | undefined;
+};
 
 export async function generateMetadata({
   params,
@@ -88,11 +101,29 @@ export async function generateMetadata({
   return { title: t("filmDocumentTitle") };
 }
 
-async function Film({ film, country }: { readonly film: MovieDetails; readonly country: Country }) {
+async function Film({
+  film,
+  country,
+  from,
+}: {
+  readonly film: MovieDetails;
+  readonly country: Country;
+  readonly from: Origin;
+}) {
   // The clock is request data: without this Next flags `new Date()` as unstable at prerender.
   await connection();
+  const today = todayInRome(new Date());
+  const range = from.period ? parsePeriod(from.period, from.weeks ?? null, today) : null;
 
-  return <FilmDetail film={film} today={todayInRome(new Date())} country={country} />;
+  return (
+    <FilmDetail
+      film={film}
+      today={today}
+      country={country}
+      date={from.date}
+      source={range ? periodHref(range) : undefined}
+    />
+  );
 }
 
 /**
@@ -123,7 +154,7 @@ export default async function FilmPage({ params, searchParams }: PageProps<"/[lo
           </main>
         }
       >
-        <Film film={loaded.film} country={loaded.country} />
+        <Film film={loaded.film} country={loaded.country} from={loaded.from} />
       </Suspense>
     </>
   );

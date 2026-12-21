@@ -26,19 +26,28 @@ describe("MovieCard", () => {
   it("links to the film page in the country of the list", () => {
     renderWithIntl(<MovieCard country="FR" movie={movie({ id: 42 })} />);
 
-    expect(screen.getByRole("link")).toHaveAttribute("href", "/film/42?country=fr");
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/film/42?country=fr&date=2026-11-05");
   });
 
-  it("links the whole card to the film page", () => {
+  it("links the whole card to the film page, with the date it shows", () => {
     renderWithIntl(<MovieCard country="IT" movie={movie({ id: 42 })} />);
 
-    expect(screen.getByRole("link")).toHaveAttribute("href", "/film/42?country=it");
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/film/42?country=it&date=2026-11-05");
   });
 
-  it("links to the film page with the country of the list", () => {
-    renderWithIntl(<MovieCard country="IT" movie={movie({ id: 42 })} />);
+  it("hands the period it is listed in to the film page", () => {
+    renderWithIntl(
+      <MovieCard
+        country="IT"
+        movie={movie({ id: 42 })}
+        source={{ pathname: "/2026-11", query: {} }}
+      />,
+    );
 
-    expect(screen.getByRole("link")).toHaveAttribute("href", "/film/42?country=it");
+    expect(screen.getByRole("link")).toHaveAttribute(
+      "href",
+      "/film/42?country=it&date=2026-11-05&period=2026-11",
+    );
   });
 
   it("renders the title as a level-3 heading", () => {

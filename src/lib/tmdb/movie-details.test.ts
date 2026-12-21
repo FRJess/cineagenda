@@ -95,6 +95,31 @@ describe("toMovieDetails", () => {
     });
   });
 
+  it("lists the cinema releases inside the window, oldest first", () => {
+    const film = {
+      ...full(),
+      release_dates: {
+        results: [
+          {
+            iso_3166_1: "IT",
+            release_dates: [
+              rd(2, "2026-12-04", "Re-release"),
+              rd(3, "2026-07-31"),
+              rd(3, "2019-05-01"),
+            ],
+          },
+        ],
+      },
+    };
+    const result = toMovieDetails(film, window, "it", {});
+
+    expect(result?.releaseDate).toBe("2026-07-31");
+    expect(result?.releases).toEqual([
+      { date: "2026-07-31", type: "theatrical", note: "" },
+      { date: "2026-12-04", type: "limited", note: "Re-release" },
+    ]);
+  });
+
   it("lists directors from the crew", () => {
     expect(toMovieDetails(full(), window, "it", {})?.directors).toEqual(["Vincent Munier"]);
   });

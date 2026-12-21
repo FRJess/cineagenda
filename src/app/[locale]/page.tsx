@@ -60,8 +60,9 @@ async function HeaderCountry({ locale, searchParams }: SectionProps) {
 }
 
 async function Weeks({ locale, searchParams }: SectionProps) {
-  const { today, todayMonday, range, country } = await loadRange(locale, searchParams);
+  const { today, todayMonday, range, picked, country } = await loadRange(locale, searchParams);
   const weeks = weeksBetween(range);
+  const source = picked ? periodHref(range) : undefined;
   const releases = await Promise.all(
     weeks.map((weekStart) => getWeekReleases(weekStart, locale, weekStart < todayMonday, country)),
   );
@@ -76,6 +77,7 @@ async function Weeks({ locale, searchParams }: SectionProps) {
           today={today}
           eager={index === 0}
           country={country}
+          source={source}
         />
       ))}
     </div>

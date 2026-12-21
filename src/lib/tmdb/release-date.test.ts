@@ -1,8 +1,34 @@
 import { describe, expect, it } from "vitest";
 import { details, rd } from "@/test/tmdb-fixtures";
-import { pickRelease } from "./release-date";
+import { cinemaReleases, pickRelease } from "./release-date";
 
 const window = { from: "2026-10-26", to: "2027-01-28" };
+
+describe("cinemaReleases", () => {
+  it("lists every cinema release of the country, whatever the window", () => {
+    const film = details({}, [
+      rd(1, "2026-07-28"),
+      rd(3, "2026-07-31"),
+      rd(4, "2026-10-01"),
+      rd(2, "2026-12-04", "Re-release"),
+    ]);
+
+    expect(cinemaReleases(film)).toEqual([
+      { date: "2026-07-31", type: "theatrical", note: "" },
+      { date: "2026-12-04", type: "limited", note: "Re-release" },
+    ]);
+  });
+
+  it("leaves out festival entries and the preview run of a theatrical release", () => {
+    const film = details({}, [
+      rd(2, "2026-09-01", "Venice Film Festival"),
+      rd(2, "2027-01-06"),
+      rd(3, "2027-01-13"),
+    ]);
+
+    expect(cinemaReleases(film)).toEqual([{ date: "2027-01-13", type: "theatrical", note: "" }]);
+  });
+});
 
 describe("pickRelease", () => {
   it("picks the in-window entry over older theatrical ones", () => {
