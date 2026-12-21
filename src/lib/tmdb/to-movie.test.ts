@@ -182,6 +182,28 @@ describe("toMovie", () => {
     expect(tagged(268132, "based on short film")).not.toBeNull();
   });
 
+  it("carries the TMDB votes, and none when TMDB sends no count", () => {
+    const dates = [rd(3, "2026-11-12")];
+
+    expect(toMovie(details({ vote_count: 42 }, dates), window, "it", genreNames)?.voteCount).toBe(
+      42,
+    );
+    expect(toMovie(details({}, dates), window, "it", genreNames)?.voteCount).toBe(0);
+  });
+
+  it("marks a re-release: first out more than two years before this release", () => {
+    const rerelease = (firstRelease: string | undefined) =>
+      toMovie(details({ release_date: firstRelease }, [rd(3, "2026-11-12")]), window, "it", {})
+        ?.rerelease;
+
+    expect(rerelease("2001-05-18")).toBe(true);
+    expect(rerelease("2024-11-11")).toBe(true);
+    expect(rerelease("2024-11-12")).toBe(false);
+    expect(rerelease("2025-09-22")).toBe(false);
+    expect(rerelease("")).toBe(false);
+    expect(rerelease(undefined)).toBe(false);
+  });
+
   it("drops TV productions: the TV Movie genre", () => {
     const special = details({ genres: [{ id: 10770 }, { id: 35 }] }, [rd(3, "2026-11-12")]);
 

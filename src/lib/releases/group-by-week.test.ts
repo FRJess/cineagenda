@@ -11,6 +11,8 @@ const movie = (title: string, releaseDate: string): Movie => ({
   posterPath: null,
   backdropPath: null,
   popularity: 0,
+  voteCount: 0,
+  rerelease: false,
   genres: [],
   releaseDate,
   releaseType: "theatrical",

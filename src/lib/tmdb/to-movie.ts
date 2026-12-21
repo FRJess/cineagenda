@@ -35,6 +35,19 @@ const STAGE_SHOW_KEYWORDS: ReadonlySet<number> = new Set([
 // TV productions that TMDB lists with a theatrical entry.
 const TV_MOVIE_GENRE = 10770;
 
+// Two years, not one: a foreign film often reaches a country a year after its first release.
+const RERELEASE_AFTER_YEARS = 2;
+
+function isRerelease(firstRelease: string | undefined, date: string): boolean {
+  if (!firstRelease) {
+    return false;
+  }
+
+  const year = Number(firstRelease.slice(0, 4)) + RERELEASE_AFTER_YEARS;
+
+  return `${year}${firstRelease.slice(4, 10)}` < date;
+}
+
 // TMDB image paths are one file name, "/abc123.jpg"; anything else must not reach an image URL.
 const IMAGE_PATH = /^\/[\w.-]+$/;
 
@@ -90,6 +103,8 @@ export function toMovie(
     posterPath: imagePath(details.poster_path),
     backdropPath: imagePath(details.backdrop_path),
     popularity: details.popularity,
+    voteCount: details.vote_count ?? 0,
+    rerelease: isRerelease(details.release_date, release.date),
     genres: details.genres.flatMap((genre) => genreNames[genre.id] ?? []),
     releaseDate: release.date,
     releaseType: release.type,

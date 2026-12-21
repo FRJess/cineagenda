@@ -9,8 +9,12 @@ export type Movie = {
   readonly originalTitle: string;
   readonly posterPath: string | null;
   readonly backdropPath: string | null;
-  /** TMDB popularity, global (not per country); higher wins the featured slot of the current week. */
+  /** TMDB popularity, global (not per country); higher wins the featured slot of a week. */
   readonly popularity: number;
+  /** TMDB votes, global: few votes with a high popularity is a film popular in one country only. */
+  readonly voteCount: number;
+  /** Back in cinemas: the film first came out more than two years before this release. */
+  readonly rerelease: boolean;
   readonly genres: readonly string[];
   readonly releaseDate: string;
   readonly releaseType: ReleaseType;

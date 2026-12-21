@@ -33,6 +33,8 @@ const film: MovieDetails = {
   posterPath: "/poster.jpg",
   backdropPath: "/back.jpg",
   popularity: 10,
+  voteCount: 100,
+  rerelease: false,
   genres: ["Documentario", "Natura"],
   releaseDate: "2026-11-12",
   releaseType: "limited",
