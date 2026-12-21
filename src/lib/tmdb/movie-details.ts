@@ -1,6 +1,7 @@
 import { type Country, DEFAULT_COUNTRY } from "@/lib/country";
 import type { Movie } from "@/lib/releases/movie";
 import type { ReleaseWindow } from "@/lib/releases/window";
+import { cinemaReleases, type Release } from "./release-date";
 import { runtimeOf } from "./runtime";
 import { imagePath, toMovie, type UiLocale } from "./to-movie";
 import type { GenreNames, TmdbMovieDetails, TmdbVideo } from "./types";
@@ -21,6 +22,8 @@ export type MovieDetails = Movie & {
   readonly countries: readonly string[];
   readonly companies: readonly string[];
   readonly trailerKey: string | null;
+  /** Every cinema release of the country inside the window, oldest first. */
+  readonly releases: readonly Release[];
 };
 
 const MAX_CAST = 10;
@@ -101,5 +104,8 @@ export function toMovieDetails(
     countries: (details.production_countries ?? []).map((country) => country.iso_3166_1),
     companies: (details.production_companies ?? []).map((company) => company.name),
     trailerKey: pickTrailer(details.videos?.results ?? [], locale, details.original_language),
+    releases: cinemaReleases(details, country)
+      .filter((release) => release.date >= window.from && release.date <= window.to)
+      .sort((a, b) => a.date.localeCompare(b.date)),
   };
 }

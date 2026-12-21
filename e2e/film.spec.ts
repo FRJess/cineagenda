@@ -9,13 +9,31 @@ test("a card opens the film page with its facts", async ({ page }) => {
   const title = await card.locator("h3").textContent();
   await card.click();
 
-  await expect(page).toHaveURL(/\/it\/film\/\d+\?country=it$/);
+  await expect(page).toHaveURL(/\/it\/film\/\d+\?country=it&date=\d{4}-\d{2}-\d{2}$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title ?? "");
   await expect(page.locator("dl")).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Trama" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Tutte le uscite" })).toHaveAttribute(
+  // The card comes from the home, the current week: the link goes back there.
+  await expect(page.getByRole("link", { name: "Torna alle uscite" })).toHaveAttribute(
     "href",
-    /^\/it\/\d{4}-\d{2}-\d{2}\?country=it$/,
+    "/it?country=it",
+  );
+});
+
+test("the film page links back to the period its card was listed in", async ({ page }) => {
+  await page.goto("/it/2026-11-09?country=it&weeks=2");
+  const card = page.locator("article a").first();
+  const date = await card.locator("time").getAttribute("datetime");
+  await card.click();
+
+  await expect(page).toHaveURL(/&period=2026-11-09&weeks=2$/);
+  await expect(page.locator("[data-part='film-date'] time")).toHaveAttribute(
+    "datetime",
+    date ?? "",
+  );
+  await expect(page.getByRole("link", { name: "Torna alle uscite" })).toHaveAttribute(
+    "href",
+    "/it/2026-11-09?country=it&weeks=2",
   );
 });
 
@@ -69,9 +87,9 @@ test("the English film page uses English labels", async ({ page }) => {
   await page.locator("article a").first().click();
 
   await expect(page.getByRole("heading", { level: 2, name: "Plot" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "All releases" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Back to releases" })).toHaveAttribute(
     "href",
-    /^\/en\/\d{4}-\d{2}-\d{2}\?country=us$/,
+    "/en?country=us",
   );
 });
 

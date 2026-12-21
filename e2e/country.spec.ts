@@ -42,10 +42,10 @@ test("a card opens the film page in the same country", async ({ page }) => {
   await page.goto("/it?country=fr");
   await page.locator("article a").first().click();
 
-  await expect(page).toHaveURL(/\/it\/film\/\d+\?country=fr$/);
-  await expect(page.getByRole("link", { name: "Tutte le uscite" })).toHaveAttribute(
+  await expect(page).toHaveURL(/\/it\/film\/\d+\?country=fr&date=\d{4}-\d{2}-\d{2}$/);
+  await expect(page.getByRole("link", { name: "Torna alle uscite" })).toHaveAttribute(
     "href",
-    /^\/it\/\d{4}-\d{2}-\d{2}\?country=fr$/,
+    "/it?country=fr",
   );
 });
 

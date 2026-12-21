@@ -11,16 +11,25 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 describe("FeaturedCard", () => {
-  it("links the whole card to the film page", () => {
+  it("links the whole card to the film page, with the country and the date it shows", () => {
     renderWithIntl(<FeaturedCard country="IT" movie={movie({ id: 42 })} />);
 
-    expect(screen.getByRole("link")).toHaveAttribute("href", "/film/42?country=it");
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/film/42?country=it&date=2026-11-05");
   });
 
-  it("links to the film page with the country of the list", () => {
-    renderWithIntl(<FeaturedCard country="IT" movie={movie({ id: 42 })} />);
+  it("hands the period it is listed in to the film page", () => {
+    renderWithIntl(
+      <FeaturedCard
+        country="IT"
+        movie={movie({ id: 42 })}
+        source={{ pathname: "/2026-11-02", query: { weeks: "2" } }}
+      />,
+    );
 
-    expect(screen.getByRole("link")).toHaveAttribute("href", "/film/42?country=it");
+    expect(screen.getByRole("link")).toHaveAttribute(
+      "href",
+      "/film/42?country=it&date=2026-11-05&period=2026-11-02&weeks=2",
+    );
   });
 
   it("prints the eyebrow, then the title, then the date line", () => {

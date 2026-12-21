@@ -111,6 +111,11 @@
   color: var(--accent-soft);
 }
 
+[data-part="film-first-release"] {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
 /* Syne 800 is about 0.9em per letter: the clamp fits a 12-letter word on a 360px screen. */
 [data-part="film-hero"] h1 {
   font-family: var(--font-display);

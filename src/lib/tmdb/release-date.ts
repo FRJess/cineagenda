@@ -26,17 +26,16 @@ const daysApart = (a: string, b: string): number =>
   Math.abs(new Date(`${a}T00:00:00Z`).getTime() - new Date(`${b}T00:00:00Z`).getTime()) / WEEK_MS;
 
 /**
- * Cinema release of one country inside the window: theatrical (type 3) first, then limited (type 2).
+ * Cinema releases of one country, in TMDB order: theatrical (type 3) and limited (type 2).
  * Entries that look like festival screenings or premieres are skipped: a festival or premiere
  * word in the note, or, for a limited one, a premiere (type 1) within a week of its date. So are
  * limited entries up to eight weeks before a theatrical one: the film has one date, the theatrical.
  * Premieres, digital, physical and TV entries never count.
  */
-export function pickRelease(
+export function cinemaReleases(
   details: TmdbMovieDetails,
-  window: ReleaseWindow,
   country: Country = DEFAULT_COUNTRY,
-): Release | null {
+): readonly Release[] {
   const entries =
     details.release_dates.results.find((entry) => entry.iso_3166_1 === country)?.release_dates ??
     [];
@@ -67,8 +66,18 @@ export function pickRelease(
         other.date > entry.date &&
         daysApart(other.date, entry.date) <= PREVIEW_MAX_WEEKS,
     );
-  const inWindow = cinema.filter(
-    (entry) => !isPreview(entry) && entry.date >= window.from && entry.date <= window.to,
+
+  return cinema.filter((entry) => !isPreview(entry));
+}
+
+/** Cinema release of one country inside the window: theatrical first, then limited. */
+export function pickRelease(
+  details: TmdbMovieDetails,
+  window: ReleaseWindow,
+  country: Country = DEFAULT_COUNTRY,
+): Release | null {
+  const inWindow = cinemaReleases(details, country).filter(
+    (entry) => entry.date >= window.from && entry.date <= window.to,
   );
 
   return (

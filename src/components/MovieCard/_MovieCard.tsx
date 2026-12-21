@@ -5,6 +5,7 @@ import type { Country } from "@/lib/country";
 import { formatCardDate } from "@/lib/releases/card-date";
 import { filmHref } from "@/lib/releases/film-href";
 import type { Movie } from "@/lib/releases/movie";
+import type { PeriodHref } from "@/lib/releases/period";
 import "./_MovieCard.css";
 
 const POSTER_BASE = "https://image.tmdb.org/t/p/w342";
@@ -15,10 +16,13 @@ export function MovieCard({
   movie,
   eager = false,
   country,
+  source,
 }: {
   readonly movie: Movie;
   readonly eager?: boolean;
   readonly country: Country;
+  /** Period the card is listed in, when the visitor picked one. */
+  readonly source?: PeriodHref;
 }) {
   const t = useTranslations("Releases");
   const format = useFormatter();
@@ -26,7 +30,7 @@ export function MovieCard({
 
   return (
     <article data-part="movie-card">
-      <Link href={filmHref(movie.id, country)}>
+      <Link href={filmHref(movie.id, country, movie.releaseDate, source)}>
         {poster ? (
           <Image
             src={poster}
